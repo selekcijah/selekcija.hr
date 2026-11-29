@@ -54,7 +54,11 @@ export default async function Page({ params }) {
 
   return (
     <Layout locales={locales} navigation={navigation} settings={settings} lang={reverseLocaleLookup(lang)}>
-      <SliceZone slices={page.data.slices} components={components} context={{ settings, lang: reverseLocaleLookup(lang) }} />
+      <SliceZone
+        slices={page.data.slices}
+        components={components}
+        context={{ settings, lang: reverseLocaleLookup(lang) }}
+      />
     </Layout>
   );
 }

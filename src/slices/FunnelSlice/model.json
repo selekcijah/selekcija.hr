@@ -1,0 +1,47 @@
+{
+  "id": "funnel_slice",
+  "name": "FunnelSlice",
+  "type": "SharedSlice",
+  "variations": [
+    {
+      "description": "Default",
+      "docURL": "",
+      "id": "default",
+      "imageUrl": "",
+      "name": "Default",
+      "primary": {
+        "heading": {
+          "config": {
+            "label": "Heading",
+            "placeholder": "Proces",
+            "single": "heading2"
+          },
+          "type": "StructuredText"
+        },
+        "stages": {
+          "config": {
+            "fields": {
+              "title": {
+                "config": {
+                  "label": "Title",
+                  "placeholder": "Psychological Assessment"
+                },
+                "type": "Text"
+              },
+              "description": {
+                "config": {
+                  "label": "Description",
+                  "placeholder": "Candidates take the assessments on the platform, in their own time."
+                },
+                "type": "Text"
+              }
+            },
+            "label": "Stages"
+          },
+          "type": "Group"
+        }
+      },
+      "version": ""
+    }
+  ]
+}

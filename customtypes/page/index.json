@@ -111,6 +111,9 @@
             },
             "small_image_slice": {
               "type": "SharedSlice"
+            },
+            "funnel_slice": {
+              "type": "SharedSlice"
             }
           }
         },

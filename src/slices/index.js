@@ -13,6 +13,7 @@ import CtaSlice from "./CtaSlice";
 import FaqSlice from "./FaqSlice";
 import FeatureRowsSlice from "./FeatureRowsSlice";
 import FeaturedBlogsSlice from "./FeaturedBlogsSlice";
+import FunnelSlice from "./FunnelSlice";
 import HeadingSlice from "./HeadingSlice";
 import HeroSlice from "./HeroSlice";
 import ImageSlice from "./ImageSlice";
@@ -46,6 +47,7 @@ export const components = {
 	faq_slice: FaqSlice,
 	feature_rows_slice: FeatureRowsSlice,
 	featured_blogs_slice: FeaturedBlogsSlice,
+	funnel_slice: FunnelSlice,
 	heading_slice: HeadingSlice,
 	hero_slice: HeroSlice,
 	image_slice: ImageSlice,

@@ -336,7 +336,7 @@ interface NavigationDocumentData {
  */
 export type NavigationDocument<Lang extends string = string> = prismic.PrismicDocumentWithoutUID<Simplify<NavigationDocumentData>, "navigation", Lang>;
 
-type PageDocumentDataSlicesSlice = RoiCalculatorSliceSlice | FeatureRowsSliceSlice | ContentSliceSlice | CardsGridSliceSlice | NewsletterSliceSlice | ChartSliceSlice | FeaturedBlogsSliceSlice | VideoSliceSlice | BlogListSliceSlice | TeamSliceSlice | TestimonialsSliceSlice | ClientsSliceSlice | FaqSliceSlice | CtaSliceSlice | ContactSliceSlice | OurStorySliceSlice | ServicesSliceSlice | HeroSliceSlice | WhyChooseSliceSlice | ProcessSliceSlice | CounterSliceSlice | SmallHeroSliceSlice | AlternatingCardsGridSliceSlice | ImageSliceSlice | HeadingSliceSlice | WebinarListSliceSlice | WebinarFormSliceSlice | TestsSliceSlice | ScrollActionsSliceSlice | SmallImageSliceSlice
+type PageDocumentDataSlicesSlice = RoiCalculatorSliceSlice | FeatureRowsSliceSlice | ContentSliceSlice | CardsGridSliceSlice | NewsletterSliceSlice | ChartSliceSlice | FeaturedBlogsSliceSlice | VideoSliceSlice | BlogListSliceSlice | TeamSliceSlice | TestimonialsSliceSlice | ClientsSliceSlice | FaqSliceSlice | CtaSliceSlice | ContactSliceSlice | OurStorySliceSlice | ServicesSliceSlice | HeroSliceSlice | WhyChooseSliceSlice | ProcessSliceSlice | CounterSliceSlice | SmallHeroSliceSlice | AlternatingCardsGridSliceSlice | ImageSliceSlice | HeadingSliceSlice | WebinarListSliceSlice | WebinarFormSliceSlice | TestsSliceSlice | ScrollActionsSliceSlice | SmallImageSliceSlice | FunnelSliceSlice
 
 /**
  * Content for Page documents
@@ -2405,6 +2405,79 @@ type FeaturedBlogsSliceSliceVariation = FeaturedBlogsSliceSliceDefault
  * - **Documentation**: https://prismic.io/docs/slices
  */
 export type FeaturedBlogsSliceSlice = prismic.SharedSlice<"featured_blogs_slice", FeaturedBlogsSliceSliceVariation>;
+
+/**
+ * Item in *FunnelSlice → Default → Primary → Stages*
+ */
+export interface FunnelSliceSliceDefaultPrimaryStagesItem {
+	/**
+	 * Title field in *FunnelSlice → Default → Primary → Stages*
+	 *
+	 * - **Field Type**: Text
+	 * - **Placeholder**: Psychological Assessment
+	 * - **API ID Path**: funnel_slice.default.primary.stages[].title
+	 * - **Documentation**: https://prismic.io/docs/fields/text
+	 */
+	title: prismic.KeyTextField;
+	
+	/**
+	 * Description field in *FunnelSlice → Default → Primary → Stages*
+	 *
+	 * - **Field Type**: Text
+	 * - **Placeholder**: Candidates take the assessments on the platform, in their own time.
+	 * - **API ID Path**: funnel_slice.default.primary.stages[].description
+	 * - **Documentation**: https://prismic.io/docs/fields/text
+	 */
+	description: prismic.KeyTextField;
+}
+
+/**
+ * Primary content in *FunnelSlice → Default → Primary*
+ */
+export interface FunnelSliceSliceDefaultPrimary {
+	/**
+	 * Heading field in *FunnelSlice → Default → Primary*
+	 *
+	 * - **Field Type**: Rich Text
+	 * - **Placeholder**: Proces
+	 * - **API ID Path**: funnel_slice.default.primary.heading
+	 * - **Documentation**: https://prismic.io/docs/fields/rich-text
+	 */
+	heading: prismic.RichTextField;
+	
+	/**
+	 * Stages field in *FunnelSlice → Default → Primary*
+	 *
+	 * - **Field Type**: Group
+	 * - **Placeholder**: *None*
+	 * - **API ID Path**: funnel_slice.default.primary.stages[]
+	 * - **Documentation**: https://prismic.io/docs/fields/repeatable-group
+	 */
+	stages: prismic.GroupField<Simplify<FunnelSliceSliceDefaultPrimaryStagesItem>>;
+}
+
+/**
+ * Default variation for FunnelSlice Slice
+ *
+ * - **API ID**: `default`
+ * - **Description**: Default
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type FunnelSliceSliceDefault = prismic.SharedSliceVariation<"default", Simplify<FunnelSliceSliceDefaultPrimary>, never>;
+
+/**
+ * Slice variation for *FunnelSlice*
+ */
+type FunnelSliceSliceVariation = FunnelSliceSliceDefault
+
+/**
+ * FunnelSlice Shared Slice
+ *
+ * - **API ID**: `funnel_slice`
+ * - **Description**: *None*
+ * - **Documentation**: https://prismic.io/docs/slices
+ */
+export type FunnelSliceSlice = prismic.SharedSlice<"funnel_slice", FunnelSliceSliceVariation>;
 
 /**
  * Primary content in *HeadingSlice → Default → Primary*
@@ -4814,6 +4887,11 @@ declare module "@prismicio/client" {
 			FeaturedBlogsSliceSliceDefaultPrimary,
 			FeaturedBlogsSliceSliceVariation,
 			FeaturedBlogsSliceSliceDefault,
+			FunnelSliceSlice,
+			FunnelSliceSliceDefaultPrimaryStagesItem,
+			FunnelSliceSliceDefaultPrimary,
+			FunnelSliceSliceVariation,
+			FunnelSliceSliceDefault,
 			HeadingSliceSlice,
 			HeadingSliceSliceDefaultPrimary,
 			HeadingSliceSliceVariation,
