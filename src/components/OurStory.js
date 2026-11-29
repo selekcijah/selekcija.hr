@@ -62,15 +62,15 @@ export function OurStory({ slice }) {
   const hasImage1 = prismic.isFilled.image(image_1) || image_1?.url;
   const hasImage2 = prismic.isFilled.image(image_2) || image_2?.url;
   const pillars = [
-    { key: "mission", title: mission_title, text: mission_text },
-    { key: "vision", title: vision_title, text: vision_text },
+    { key: "mission", title: mission_title, text: mission_text, tone: "dark" },
+    { key: "vision", title: vision_title, text: vision_text, tone: "mint" },
   ].filter((p) => p.title || p.text);
 
   return (
     <Section variant={surfaceFor(slice.variation)}>
-      <div className="grid grid-cols-1 items-center gap-14 xl:grid-cols-2 xl:gap-20">
-        <div className="flex flex-col gap-10">
-          <div className="flex flex-col items-start gap-5">
+      <div className="flex flex-col gap-10 xl:gap-12">
+        {(subheading || prismic.isFilled.richText(heading)) && (
+          <div className="flex max-w-[720px] flex-col items-start gap-5">
             {subheading && (
               <Reveal y={12}>
                 <Tagline>{subheading}</Tagline>
@@ -78,58 +78,91 @@ export function OurStory({ slice }) {
             )}
             {prismic.isFilled.richText(heading) && <MarkerHeading field={heading} size="lg" autoMarker={2} />}
           </div>
+        )}
 
-          {pillars.length > 0 && (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {pillars.map((pillar, i) => (
-                <Reveal key={pillar.key} delay={0.1 + i * 0.1} className="h-full">
-                  <GlassCard className="group h-full" innerClassName="flex flex-col gap-4 p-7">
-                    <span className="flex size-12 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary transition-colors duration-500 group-hover:bg-primary group-hover:text-white">
-                      <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
-                        {ICONS[pillar.key]}
-                      </svg>
-                    </span>
-                    {pillar.title && <h3 className="font-heading text-[21px] font-semibold text-ink">{pillar.title}</h3>}
-                    {pillar.text && <p className="text-[15px] leading-relaxed text-body">{pillar.text}</p>}
-                  </GlassCard>
-                </Reveal>
-              ))}
+        <div className="grid grid-cols-1 items-start gap-10 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] xl:gap-10">
+          <div className="flex flex-col gap-4">
+            {pillars.length > 0 && (
+              <div className="grid grid-cols-1 gap-4">
+                {pillars.map((pillar, i) => {
+                  const mint = pillar.tone === "mint";
+                  const content = (
+                    <>
+                      <div className="flex items-center gap-4">
+                        <span
+                          className={
+                            mint
+                              ? "flex size-11 shrink-0 items-center justify-center rounded-xl border border-mint/30 bg-mint/10 text-mint"
+                              : "flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary transition-colors duration-500 group-hover:bg-primary group-hover:text-white"
+                          }
+                        >
+                          <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
+                            {ICONS[pillar.key]}
+                          </svg>
+                        </span>
+                        {pillar.title && <h3 className="font-heading text-[20px] font-semibold text-ink">{pillar.title}</h3>}
+                      </div>
+                      {pillar.text && <p className="text-[15px] leading-relaxed text-body">{pillar.text}</p>}
+                    </>
+                  );
+
+                  return (
+                    <Reveal key={pillar.key} delay={0.1 + i * 0.1}>
+                      {mint ? (
+                        <div className="rounded-2xl bg-[linear-gradient(135deg,rgba(69,217,150,0.7),rgba(255,255,255,0.08)_40%,rgba(34,124,255,0.55))] p-px">
+                          <div className="relative flex flex-col gap-4 overflow-hidden rounded-[15px] bg-surface-2 p-6">
+                            <div
+                              aria-hidden
+                              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_80%_at_100%_100%,rgba(69,217,150,0.22),transparent_62%),radial-gradient(ellipse_55%_70%_at_0%_0%,rgba(34,124,255,0.16),transparent_60%)]"
+                            />
+                            <div className="relative flex flex-col gap-4">{content}</div>
+                          </div>
+                        </div>
+                      ) : (
+                        <GlassCard className="group" innerClassName="flex flex-col gap-4 p-6">
+                          {content}
+                        </GlassCard>
+                      )}
+                    </Reveal>
+                  );
+                })}
+              </div>
+            )}
+
+            {prismic.isFilled.link(more_link) && (
+              <Reveal delay={0.3}>
+                <Button field={more_link}>{more_link.text || "More About Us"}</Button>
+              </Reveal>
+            )}
+          </div>
+
+          <Reveal delay={0.15} className="relative xl:mt-1">
+            <div aria-hidden className="animate-glow absolute inset-10 rounded-full bg-primary/25 blur-[90px]" />
+            <div className="relative grid grid-cols-6 gap-4">
+              {hasImage2 && (
+                <div className={`relative overflow-hidden rounded-[28px] border border-line-strong ${hasImage1 ? "col-span-4 col-start-3" : "col-span-6"}`}>
+                  <StoryImage field={image_2} sizes="(min-width: 1280px) 36vw, 90vw" className="block h-auto w-full object-cover" />
+                  <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-surface/40 via-transparent to-transparent" />
+                </div>
+              )}
+              {hasImage1 && (
+                <div className="relative col-span-3 -mt-40 self-end overflow-hidden rounded-[22px] border border-line-strong shadow-2xl sm:-mt-56">
+                  <StoryImage field={image_1} sizes="(min-width: 1280px) 20vw, 45vw" className="block h-auto w-full object-cover" />
+                </div>
+              )}
             </div>
-          )}
 
-          {prismic.isFilled.link(more_link) && (
-            <Reveal delay={0.3}>
-              <Button field={more_link}>{more_link.text || "More About Us"}</Button>
-            </Reveal>
-          )}
+            <div className="absolute -bottom-6 left-0 flex items-center gap-4 rounded-2xl border border-line-strong bg-surface-3/85 px-6 py-5 shadow-2xl backdrop-blur-xl sm:left-4">
+              <NeuralMark className="w-8 text-primary" />
+              <div>
+                <p className="font-heading text-[40px] font-bold leading-none tracking-tight text-ink">
+                  <CountUpNumber value={yearsValue} suffix="+" />
+                </p>
+                {years_label && <span className="mt-1 block text-[12px] font-medium uppercase tracking-[0.16em] text-muted">{years_label}</span>}
+              </div>
+            </div>
+          </Reveal>
         </div>
-
-        <Reveal delay={0.15} className="relative">
-          <div aria-hidden className="animate-glow absolute inset-10 rounded-full bg-primary/25 blur-[90px]" />
-          <div className="relative grid grid-cols-6 gap-4">
-            {hasImage2 && (
-              <div className={`relative overflow-hidden rounded-[28px] border border-line-strong ${hasImage1 ? "col-span-4 col-start-3" : "col-span-6 sm:col-span-5 sm:col-start-2"}`}>
-                <StoryImage field={image_2} sizes="(min-width: 1280px) 40vw, 90vw" className="block h-auto w-full object-cover" />
-                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-surface/60 via-transparent to-transparent" />
-              </div>
-            )}
-            {hasImage1 && (
-              <div className="relative col-span-3 -mt-40 self-end overflow-hidden rounded-[22px] border border-line-strong shadow-2xl sm:-mt-56">
-                <StoryImage field={image_1} sizes="(min-width: 1280px) 20vw, 45vw" className="block h-auto w-full object-cover" />
-              </div>
-            )}
-          </div>
-
-          <div className="absolute -bottom-6 left-0 flex items-center gap-4 rounded-2xl border border-line-strong bg-surface-3/85 px-6 py-5 shadow-2xl backdrop-blur-xl sm:left-4">
-            <NeuralMark className="w-8 text-primary" />
-            <div>
-              <p className="font-heading text-[40px] font-bold leading-none tracking-tight text-ink">
-                <CountUpNumber value={yearsValue} suffix="+" />
-              </p>
-              {years_label && <span className="mt-1 block text-[12px] font-medium uppercase tracking-[0.16em] text-muted">{years_label}</span>}
-            </div>
-          </div>
-        </Reveal>
       </div>
     </Section>
   );
