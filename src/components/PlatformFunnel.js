@@ -1,64 +1,92 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { motion, useMotionValueEvent, useScroll, useTransform } from "motion/react";
+import { useEffect, useId, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  animate,
+  motion,
+  useInView,
+  useMotionValue,
+  useMotionValueEvent,
+  useScroll,
+  useTransform,
+} from "motion/react";
 
+import { NeuralBackground } from "./ui/NeuralBackground";
 import { SectionHeader } from "./ui/SectionHeader";
 import { usePrefersReducedMotion } from "./ui/usePrefersReducedMotion";
 import { cn } from "./ui/cn";
 
+const Particles = dynamic(() => import("./reactbits/Particles"), { ssr: false });
+
 const CX = 210;
 const VIEW_PAD = 28;
+const TILT = 0.09;
 
 const PALETTE = [
-  { fill: "#227cff", ink: "#ffffff" },
-  { fill: "#45d996", ink: "#07140f" },
-  { fill: "#f5f7fb", ink: "#141b2b" },
-  { fill: "#d7dced", ink: "#141b2b" },
+  { base: "#227cff", light: "#6aa8ff", dark: "#0d47a8", capBack: "#1656c4", capFront: "#0a2f6e", rim: "#9cc4ff", ink: "#ffffff" },
+  { base: "#45d996", light: "#8ef0c2", dark: "#1c8f5c", capBack: "#23a36b", capFront: "#10583a", rim: "#b8f7d9", ink: "#062014" },
+  { base: "#e9edf6", light: "#ffffff", dark: "#a9b2c7", capBack: "#c3c9d8", capFront: "#6f7890", rim: "#ffffff", ink: "#141b2b" },
+  { base: "#bfc6d9", light: "#dde2ee", dark: "#7c869f", capBack: "#9aa3ba", capFront: "#545d75", rim: "#eef1f8", ink: "#141b2b" },
 ];
 
+// Set to false to go back to the icon avatars.
+const SHOW_FACES = true;
+const WINNER_FACE = "/images/funnel-faces/winner.jpg";
+
 const PEOPLE = [
-  { x: 72, y: 32, r: 15, fill: "#227cff" },
-  { x: 124, y: 18, r: 12, fill: "#c9ceda", glyph: "#3d4658" },
-  { x: 176, y: 30, r: 14, fill: "#45d996" },
-  { x: 228, y: 16, r: 11, fill: "#8e97ab" },
-  { x: 278, y: 28, r: 13, fill: "#ffffff", glyph: "#227cff" },
-  { x: 332, y: 40, r: 11, fill: "#5d667a" },
-  { x: 52, y: 70, r: 12, fill: "#ffffff", glyph: "#5d667a" },
-  { x: 108, y: 80, r: 17, fill: "#45d996" },
-  { x: 168, y: 72, r: 13, fill: "#ffffff", glyph: "#227cff" },
-  { x: 226, y: 84, r: 16, fill: "#227cff" },
-  { x: 292, y: 76, r: 12, fill: "#d5d9e6", glyph: "#3d4658" },
-  { x: 348, y: 88, r: 13, fill: "#8e97ab" },
+  { x: 72, y: 32, r: 15, fill: "#227cff", face: "/images/funnel-faces/face-1.jpg" },
+  { x: 124, y: 18, r: 12, fill: "#c9ceda", glyph: "#3d4658", face: "/images/funnel-faces/face-2.jpg" },
+  { x: 176, y: 30, r: 14, fill: "#45d996", face: "/images/funnel-faces/face-3.jpg" },
+  { x: 228, y: 16, r: 11, fill: "#8e97ab", face: "/images/funnel-faces/face-4.jpg" },
+  { x: 278, y: 28, r: 13, fill: "#ffffff", glyph: "#227cff", face: "/images/funnel-faces/face-5.jpg" },
+  { x: 332, y: 40, r: 11, fill: "#5d667a", face: "/images/funnel-faces/face-6.jpg" },
+  { x: 52, y: 70, r: 12, fill: "#ffffff", glyph: "#5d667a", face: "/images/funnel-faces/face-7.jpg" },
+  { x: 108, y: 80, r: 17, fill: "#45d996", face: "/images/funnel-faces/face-8.jpg" },
+  { x: 168, y: 72, r: 13, fill: "#ffffff", glyph: "#227cff", face: "/images/funnel-faces/face-9.jpg" },
+  { x: 226, y: 84, r: 16, fill: "#227cff", face: "/images/funnel-faces/face-10.jpg" },
+  { x: 292, y: 76, r: 12, fill: "#d5d9e6", glyph: "#3d4658", face: "/images/funnel-faces/face-11.jpg" },
+  { x: 348, y: 88, r: 13, fill: "#8e97ab", face: "/images/funnel-faces/face-12.jpg" },
 ];
 
 function buildLayout(count) {
   const total = Math.max(count, 1);
-  const bandH = 68;
-  const gap = 12;
-  const startY = 136;
-  const topW = 364;
-  const endW = 108;
+  const bandH = 64;
+  const gap = 14;
+  const startY = 150;
+  const topW = 360;
+  const endW = 104;
   const endY = startY + total * bandH + (total - 1) * gap;
   const widthAt = (y) => topW + (endW - topW) * ((y - startY) / (endY - startY));
   const bands = Array.from({ length: total }, (_, index) => {
     const y = startY + index * (bandH + gap);
+    const top = widthAt(y);
+    const bot = widthAt(y + bandH);
     return {
-      top: widthAt(y),
-      bot: widthAt(y + bandH),
+      index,
       y,
       h: bandH,
+      top,
+      bot,
+      ryTop: top * TILT,
+      ryBot: bot * TILT,
+      tone: index % PALETTE.length,
       ...PALETTE[index % PALETTE.length],
     };
   });
   const last = bands[total - 1];
-  const winnerY = last.y + last.h + 56;
-  return { bands, winnerY, height: winnerY + 36 };
+  const tipY = last.y + last.h + last.ryBot;
+  const winnerY = tipY + 64;
+  return { bands, tipY, winnerY, height: winnerY + 44 };
 }
 
-function bandPath(band) {
+function bodyPath(band) {
   const y2 = band.y + band.h;
-  return `M ${CX - band.top / 2} ${band.y} L ${CX + band.top / 2} ${band.y} L ${CX + band.bot / 2} ${y2} L ${CX - band.bot / 2} ${y2} Z`;
+  const lt = CX - band.top / 2;
+  const rt = CX + band.top / 2;
+  const lb = CX - band.bot / 2;
+  const rb = CX + band.bot / 2;
+  return `M ${lt} ${band.y} A ${band.top / 2} ${band.ryTop} 0 0 0 ${rt} ${band.y} L ${rb} ${y2} A ${band.bot / 2} ${band.ryBot} 0 0 1 ${lb} ${y2} Z`;
 }
 
 function labelLines(label) {
@@ -69,7 +97,66 @@ function labelLines(label) {
   return [words.slice(0, mid).join(" "), words.slice(mid).join(" ")];
 }
 
-function PersonGlyph({ x, y, r, fill, glyph = "#fff" }) {
+function Defs({ uid }) {
+  return (
+    <defs>
+      {PALETTE.map((tone, index) => (
+        <g key={index}>
+          <linearGradient id={`${uid}-body-${index}`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor={tone.dark} />
+            <stop offset="0.3" stopColor={tone.light} />
+            <stop offset="0.58" stopColor={tone.base} />
+            <stop offset="1" stopColor={tone.dark} />
+          </linearGradient>
+          <linearGradient id={`${uid}-cap-${index}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={tone.capBack} />
+            <stop offset="1" stopColor={tone.capFront} />
+          </linearGradient>
+        </g>
+      ))}
+      <radialGradient id={`${uid}-halo`}>
+        <stop offset="0" stopColor="#227cff" stopOpacity="0.32" />
+        <stop offset="1" stopColor="#227cff" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`${uid}-winner`}>
+        <stop offset="0" stopColor="#45d996" stopOpacity="0.45" />
+        <stop offset="1" stopColor="#45d996" stopOpacity="0" />
+      </radialGradient>
+      <linearGradient id={`${uid}-stream`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#8ef0c2" stopOpacity="0.9" />
+        <stop offset="1" stopColor="#45d996" stopOpacity="0" />
+      </linearGradient>
+      <filter id={`${uid}-soft`} x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="10" />
+      </filter>
+      <filter id={`${uid}-rimglow`} x="-20%" y="-200%" width="140%" height="500%">
+        <feGaussianBlur stdDeviation="5" />
+      </filter>
+    </defs>
+  );
+}
+
+function PersonGlyph({ x, y, r, fill, glyph = "#fff", face, clipId }) {
+  if (SHOW_FACES && face && clipId) {
+    const ring = Math.max(2, r * 0.13);
+    return (
+      <g>
+        <clipPath id={clipId}>
+          <circle cx={x} cy={y} r={r - ring} />
+        </clipPath>
+        <circle cx={x} cy={y} r={r} fill={fill} />
+        <image
+          href={face}
+          x={x - r}
+          y={y - r}
+          width={r * 2}
+          height={r * 2}
+          preserveAspectRatio="xMidYMid slice"
+          clipPath={`url(#${clipId})`}
+        />
+      </g>
+    );
+  }
   const s = r / 15;
   return (
     <g>
@@ -82,83 +169,209 @@ function PersonGlyph({ x, y, r, fill, glyph = "#fff" }) {
   );
 }
 
-function BandLabel({ band, label }) {
-  const lines = labelLines(label);
-  if (!lines.length) return null;
-  const cy = band.y + band.h / 2;
+const DROP_ORDER = PEOPLE.map((person, index) => ({ index, d: Math.abs(person.x - CX) + Math.abs(person.y - 60) * 0.4 }))
+  .sort((a, b) => b.d - a.d)
+  .map((entry) => entry.index);
+
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const ease = (t) => t * t * (3 - 2 * t);
+
+function ScrollPerson({ progress, person, clipId, dropStart, dropEnd, openY }) {
+  const drift = (v) => clamp01(v);
+  const dropT = (v) => (dropEnd == null ? 0 : ease(clamp01((v - dropStart) / (dropEnd - dropStart))));
+  const x = useTransform(progress, (v) => {
+    const base = (CX - person.x) * 0.22 * drift(v);
+    return base + (CX - person.x - base) * dropT(v);
+  });
+  const y = useTransform(progress, (v) => {
+    const base = 10 * drift(v);
+    return base + (openY - person.y - base) * dropT(v);
+  });
+  const scale = useTransform(progress, (v) => {
+    const base = 1.4 - 0.45 * clamp01(v / 0.85);
+    return base * (1 - 0.65 * dropT(v));
+  });
+  const opacity = useTransform(progress, (v) => 1 - clamp01((dropT(v) - 0.55) / 0.45));
+
   return (
-    <text
-      x={CX}
-      y={lines.length > 1 ? cy - 8 : cy}
-      textAnchor="middle"
-      dominantBaseline="middle"
-      fill={band.ink}
-      fontSize={lines.length > 1 ? 14 : 15}
-      fontWeight="650"
-      style={{ fontFamily: "inherit" }}
-    >
-      {lines.map((line, index) => (
-        <tspan key={`${line}-${index}`} x={CX} dy={index === 0 ? 0 : 18}>
-          {line}
-        </tspan>
-      ))}
-    </text>
+    <motion.g style={{ x, y, scale, opacity, transformBox: "fill-box", transformOrigin: "center" }}>
+      <PersonGlyph {...person} clipId={clipId} />
+    </motion.g>
   );
 }
 
-function People() {
+function People({ progress, reduce, count, openY, uid }) {
+  const steps = Math.max(count - 1, 0);
+  const windowFor = (index) => {
+    if (!steps) return { dropStart: null, dropEnd: null };
+    const rank = DROP_ORDER.indexOf(index);
+    const stage = 1 + Math.floor((rank * steps) / PEOPLE.length);
+    const at = stage / steps;
+    const stagger = (rank % 4) * 0.018;
+    return { dropStart: at - 0.2 + stagger, dropEnd: at - 0.06 + stagger };
+  };
+
   return (
     <g>
-      {PEOPLE.map((person) => (
-        <PersonGlyph key={`${person.x}-${person.y}`} {...person} />
-      ))}
+      {PEOPLE.map((person, index) =>
+        reduce ? (
+          <PersonGlyph key={`${person.x}-${person.y}`} {...person} clipId={`${uid}-face-${index}`} />
+        ) : (
+          <ScrollPerson
+            key={`${person.x}-${person.y}`}
+            progress={progress}
+            person={person}
+            clipId={`${uid}-face-${index}`}
+            openY={openY}
+            {...windowFor(index)}
+          />
+        ),
+      )}
     </g>
   );
 }
 
-function Winner({ y }) {
+function Band({ band, label, uid }) {
+  const lines = labelLines(label);
+  const labelY = band.y + (band.h + band.ryTop + band.ryBot) / 2;
+  return (
+    <>
+      <ellipse cx={CX} cy={band.y} rx={band.top / 2} ry={band.ryTop} fill={`url(#${uid}-cap-${band.tone})`} />
+      <path d={bodyPath(band)} fill={`url(#${uid}-body-${band.tone})`} />
+      <path
+        d={`M ${CX - band.top / 2} ${band.y} A ${band.top / 2} ${band.ryTop} 0 0 0 ${CX + band.top / 2} ${band.y}`}
+        fill="none"
+        stroke={band.rim}
+        strokeOpacity="0.85"
+        strokeWidth="1.5"
+      />
+      {lines.map((line, index) => {
+        const centerY = labelY + (lines.length > 1 ? (index === 0 ? -9 : 9) : 0);
+        const t = Math.min(1, Math.max(0, (centerY - band.y) / band.h));
+        const w = band.top + (band.bot - band.top) * t;
+        const ry = w * TILT;
+        const arcY = centerY - ry;
+        const id = `${uid}-label-${band.index}-${index}`;
+        return (
+          <g key={id}>
+            <path id={id} d={`M ${CX - w / 2} ${arcY} A ${w / 2} ${ry} 0 0 0 ${CX + w / 2} ${arcY}`} fill="none" />
+            <text
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fill={band.ink}
+              fontSize={lines.length > 1 ? 14 : 15}
+              fontWeight="650"
+              style={{ fontFamily: "inherit" }}
+            >
+              <textPath href={`#${id}`} startOffset="50%">
+                {line}
+              </textPath>
+            </text>
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+function ScrollBand({ progress, count, band, label, uid }) {
+  const reveal = count <= 1 ? 1 : band.index / (count - 1);
+  const opacity = useTransform(
+    progress,
+    band.index === 0 ? [0, 1] : [0, Math.max(0.06, reveal - 0.14), reveal],
+    band.index === 0 ? [1, 1] : [0.22, 0.22, 1],
+  );
+  const focus = useTransform(progress, (v) => {
+    if (count <= 1) return 1;
+    const distance = Math.abs(v * (count - 1) - band.index);
+    return ease(clamp01(1 - distance * 1.6));
+  });
+  const lift = useTransform(focus, (f) => -3 * f);
+  const scaleX = useTransform(focus, (f) => 1 + 0.05 * f);
+  const rim = `M ${CX - band.top / 2} ${band.y} A ${band.top / 2} ${band.ryTop} 0 0 0 ${CX + band.top / 2} ${band.y}`;
+
+  return (
+    <motion.g style={{ opacity, y: lift, scaleX, transformBox: "fill-box", transformOrigin: "center" }}>
+      <Band band={band} label={label} uid={uid} />
+      <motion.path d={rim} fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" style={{ opacity: focus }} />
+      <motion.path
+        d={rim}
+        fill="none"
+        stroke={band.rim}
+        strokeWidth="10"
+        strokeLinecap="round"
+        filter={`url(#${uid}-rimglow)`}
+        style={{ opacity: focus }}
+      />
+    </motion.g>
+  );
+}
+
+function Winner({ tipY, y, uid }) {
   return (
     <g>
-      <PersonGlyph x={CX} y={y} r={26} fill="#227cff" />
-      <g transform={`translate(${CX + 16} ${y + 22})`}>
-        <circle r="12" fill="#45d996" />
+      <line x1={CX} y1={tipY + 6} x2={CX} y2={y - 34} stroke={`url(#${uid}-stream)`} strokeWidth="2" strokeDasharray="2 6" strokeLinecap="round" />
+      <circle cx={CX} cy={y} r="52" fill={`url(#${uid}-winner)`} />
+      <PersonGlyph x={CX} y={y} r={26} fill="#227cff" face={WINNER_FACE} clipId={`${uid}-face-winner`} />
+      <g transform={`translate(${CX + 18} ${y + 20})`}>
+        <circle r="12" fill="#45d996" stroke="#040b1e" strokeWidth="3" />
         <path d="M-5 0.5 L-1.6 4.2 L5.4 -3.4" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </g>
     </g>
   );
 }
 
-function ScrollBand({ progress, index, count, band, label }) {
-  const reveal = count <= 1 ? 1 : index / (count - 1);
-  const opacity = useTransform(
-    progress,
-    index === 0 ? [0, 1] : [0, Math.max(0.06, reveal - 0.14), reveal],
-    index === 0 ? [1, 1] : [0.22, 0.22, 1],
-  );
+function ScrollWinner({ progress, count, tip, y, uid }) {
+  const start = count <= 1 ? 0 : Math.max(0, (count - 1.5) / (count - 1));
+  const stageT = (v) => (count <= 1 ? 1 : clamp01((v - start) / (1 - start)));
+  const travel = (v) => ease(clamp01(stageT(v) / 0.75));
+  const startOffset = tip.y - 30 - y;
+  const personY = useTransform(progress, (v) => startOffset * (1 - travel(v)));
+  const personScale = useTransform(progress, (v) => 0.4 + 0.6 * travel(v));
+  const glow = useTransform(progress, (v) => travel(v));
+  const badge = useTransform(progress, (v) => ease(clamp01((stageT(v) - 0.72) / 0.28)));
+  const opening = `M -200 ${tip.cy} L ${CX - tip.rx} ${tip.cy} A ${tip.rx} ${tip.ry} 0 0 0 ${CX + tip.rx} ${tip.cy} L 620 ${tip.cy} L 620 2000 L -200 2000 Z`;
 
   return (
-    <motion.g style={{ opacity }}>
-      <path d={bandPath(band)} fill={band.fill} />
-      <BandLabel band={band} label={label} />
-    </motion.g>
+    <g>
+      <clipPath id={`${uid}-tip`}>
+        <path d={opening} />
+      </clipPath>
+      <motion.line
+        x1={CX}
+        y1={tip.y + 6}
+        x2={CX}
+        y2={y - 34}
+        stroke={`url(#${uid}-stream)`}
+        strokeWidth="2"
+        strokeDasharray="2 6"
+        strokeLinecap="round"
+        style={{ opacity: glow }}
+      />
+      <motion.circle cx={CX} cy={y} r="52" fill={`url(#${uid}-winner)`} style={{ opacity: glow }} />
+      <g clipPath={`url(#${uid}-tip)`}>
+        <motion.g style={{ y: personY, scale: personScale, transformBox: "fill-box", transformOrigin: "center" }}>
+          <PersonGlyph x={CX} y={y} r={26} fill="#227cff" face={WINNER_FACE} clipId={`${uid}-face-winner`} />
+        </motion.g>
+      </g>
+      <g transform={`translate(${CX + 18} ${y + 20})`}>
+        <motion.g style={{ scale: badge, opacity: badge, transformBox: "fill-box", transformOrigin: "center" }}>
+          <circle r="12" fill="#45d996" stroke="#040b1e" strokeWidth="3" />
+          <path d="M-5 0.5 L-1.6 4.2 L5.4 -3.4" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </motion.g>
+      </g>
+    </g>
   );
 }
 
-function ScrollWinner({ progress, count, y }) {
-  const start = count <= 1 ? 0 : Math.max(0, (count - 1.4) / (count - 1));
-  const end = Math.max(start + 0.04, count <= 1 ? 0.04 : 1);
-  const opacity = useTransform(progress, [start, end], [count <= 1 ? 1 : 0, 1]);
-  const scale = useTransform(progress, [start, end], [count <= 1 ? 1 : 0.6, 1]);
-
-  return (
-    <motion.g style={{ opacity, scale, transformOrigin: `${CX}px ${y}px`, transformBox: "fill-box" }}>
-      <Winner y={y} />
-    </motion.g>
-  );
-}
-
-function FunnelGraphic({ progress, labels, reduce }) {
-  const { bands, winnerY, height } = buildLayout(labels.length);
+function FunnelGraphic({ progress, labels, reduce, className }) {
+  const uid = `funnel${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const { bands, tipY, winnerY, height } = buildLayout(labels.length);
+  const ordered = [...bands].reverse();
+  const midY = (bands[0].y + tipY) / 2;
+  const mouth = { y: bands[0].y - 4, rx: bands[0].top / 2 - 2, ry: bands[0].ryTop };
+  const lastBand = bands[bands.length - 1];
+  const tip = { y: tipY, cy: lastBand.y + lastBand.h, rx: lastBand.bot / 2, ry: lastBand.ryBot };
 
   return (
     <svg
@@ -166,21 +379,52 @@ function FunnelGraphic({ progress, labels, reduce }) {
       overflow="visible"
       role="img"
       aria-hidden="true"
-      className="h-[min(520px,calc(100vh-11rem))] w-auto max-w-full overflow-visible"
+      className={cn("relative overflow-visible", className)}
     >
-      <People />
-      {bands.map((band, index) =>
+      <Defs uid={uid} />
+      <ellipse cx={CX} cy={midY} rx="230" ry={(tipY - bands[0].y) / 1.4} fill={`url(#${uid}-halo)`} />
+      <ellipse cx={CX} cy={tipY + 18} rx={bands[bands.length - 1].bot * 0.9} ry="10" fill="#000" opacity="0.45" filter={`url(#${uid}-soft)`} />
+      {ordered.map((band) =>
         reduce ? (
           <g key={band.y}>
-            <path d={bandPath(band)} fill={band.fill} />
-            <BandLabel band={band} label={labels[index]} />
+            <Band band={band} label={labels[band.index]} uid={uid} />
           </g>
         ) : (
-          <ScrollBand key={band.y} progress={progress} index={index} count={bands.length} band={band} label={labels[index]} />
+          <ScrollBand key={band.y} progress={progress} count={bands.length} band={band} label={labels[band.index]} uid={uid} />
         ),
       )}
-      {reduce ? <Winner y={winnerY} /> : <ScrollWinner progress={progress} count={bands.length} y={winnerY} />}
+      <clipPath id={`${uid}-mouth`}>
+        <path
+          d={`M -200 -400 L 620 -400 L 620 ${mouth.y} L ${CX + mouth.rx} ${mouth.y} A ${mouth.rx} ${mouth.ry} 0 0 1 ${CX - mouth.rx} ${mouth.y} L -200 ${mouth.y} Z`}
+        />
+      </clipPath>
+      <g clipPath={`url(#${uid}-mouth)`}>
+        <People progress={progress} reduce={reduce} count={bands.length} openY={bands[0].y + bands[0].ryTop * 0.9} uid={uid} />
+      </g>
+      {reduce ? (
+        <Winner tipY={tipY} y={winnerY} uid={uid} />
+      ) : (
+        <ScrollWinner progress={progress} count={bands.length} tip={tip} y={winnerY} uid={uid} />
+      )}
     </svg>
+  );
+}
+
+function AutoPlayFunnel({ labels, reduce, className }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, amount: 0.5 });
+  const progress = useMotionValue(0);
+
+  useEffect(() => {
+    if (!inView || reduce) return;
+    const controls = animate(progress, 1, { duration: 1.4 * Math.max(labels.length, 2), ease: "easeInOut", delay: 0.3 });
+    return () => controls.stop();
+  }, [inView, reduce, labels.length, progress]);
+
+  return (
+    <div ref={ref} className={className}>
+      <FunnelGraphic progress={progress} labels={labels} reduce={reduce} className="h-auto w-full max-w-[440px]" />
+    </div>
   );
 }
 
@@ -218,11 +462,9 @@ export function PlatformFunnel({ slice }) {
       <div className="mx-auto w-full max-w-[1240px] px-5 md:px-8">
         <SectionHeader heading={slice.primary.heading} autoMarker={1} className="mb-12 md:mb-16" />
 
-        <div className="mb-12 flex justify-center lg:hidden">
-          <FunnelGraphic labels={labels} reduce />
-        </div>
+        <AutoPlayFunnel labels={labels} reduce={reduce} className="mb-12 flex justify-center lg:hidden" />
 
-        <div ref={trackRef} className="lg:grid lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-8 xl:gap-16">
+        <div ref={trackRef} className="lg:grid lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-6 xl:gap-12">
           <ol>
             {stages.map((stage, index) => (
               <li
@@ -248,8 +490,34 @@ export function PlatformFunnel({ slice }) {
           </ol>
 
           <div className="hidden lg:block">
-            <div className="sticky top-24 flex items-center justify-center overflow-visible py-6">
-              <FunnelGraphic progress={scrollYProgress} labels={labels} reduce={reduce} />
+            <div className="sticky top-0 flex h-screen items-center justify-center pt-12">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -inset-x-24 inset-y-0 [mask-image:radial-gradient(ellipse_60%_55%_at_50%_55%,#000_35%,transparent_75%)]"
+              >
+                <div className="animate-glow absolute left-1/2 top-[52%] size-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/30 blur-[130px]" />
+                {!reduce && (
+                  <div className="absolute inset-0 opacity-70">
+                    <Particles
+                      particleCount={110}
+                      particleSpread={10}
+                      speed={0.06}
+                      particleColors={["#227cff", "#45d996", "#ffffff"]}
+                      particleBaseSize={70}
+                      sizeRandomness={1}
+                      alphaParticles
+                      disableRotation={false}
+                    />
+                  </div>
+                )}
+                <NeuralBackground className="opacity-60" maxNodes={60} interactive={false} />
+              </div>
+              <FunnelGraphic
+                progress={scrollYProgress}
+                labels={labels}
+                reduce={reduce}
+                className="h-[min(680px,calc(100vh-8rem))] w-auto max-w-full"
+              />
             </div>
           </div>
         </div>
