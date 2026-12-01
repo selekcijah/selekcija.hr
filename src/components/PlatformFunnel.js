@@ -27,7 +27,7 @@ const PALETTE = [
   { base: "#227cff", light: "#6aa8ff", dark: "#0d47a8", capBack: "#1656c4", capFront: "#0a2f6e", rim: "#9cc4ff", ink: "#ffffff" },
   { base: "#45d996", light: "#8ef0c2", dark: "#1c8f5c", capBack: "#23a36b", capFront: "#10583a", rim: "#b8f7d9", ink: "#062014" },
   { base: "#e9edf6", light: "#ffffff", dark: "#a9b2c7", capBack: "#c3c9d8", capFront: "#6f7890", rim: "#ffffff", ink: "#141b2b" },
-  { base: "#bfc6d9", light: "#dde2ee", dark: "#7c869f", capBack: "#9aa3ba", capFront: "#545d75", rim: "#eef1f8", ink: "#141b2b" },
+  { base: "#bcc3ee", light: "#dadff9", dark: "#7f88c4", capBack: "#9ea6dc", capFront: "#4f5893", rim: "#e6e9fc", ink: "#141b2b" },
 ];
 
 // Set to false to go back to the icon avatars.
@@ -35,18 +35,18 @@ const SHOW_FACES = true;
 const WINNER_FACE = "/images/funnel-faces/winner.jpg";
 
 const PEOPLE = [
-  { x: 72, y: 32, r: 15, fill: "#227cff", face: "/images/funnel-faces/face-1.jpg" },
-  { x: 124, y: 18, r: 12, fill: "#c9ceda", glyph: "#3d4658", face: "/images/funnel-faces/face-2.jpg" },
-  { x: 176, y: 30, r: 14, fill: "#45d996", face: "/images/funnel-faces/face-3.jpg" },
-  { x: 228, y: 16, r: 11, fill: "#8e97ab", face: "/images/funnel-faces/face-4.jpg" },
-  { x: 278, y: 28, r: 13, fill: "#ffffff", glyph: "#227cff", face: "/images/funnel-faces/face-5.jpg" },
-  { x: 332, y: 40, r: 11, fill: "#5d667a", face: "/images/funnel-faces/face-6.jpg" },
-  { x: 52, y: 70, r: 12, fill: "#ffffff", glyph: "#5d667a", face: "/images/funnel-faces/face-7.jpg" },
-  { x: 108, y: 80, r: 17, fill: "#45d996", face: "/images/funnel-faces/face-8.jpg" },
-  { x: 168, y: 72, r: 13, fill: "#ffffff", glyph: "#227cff", face: "/images/funnel-faces/face-9.jpg" },
-  { x: 226, y: 84, r: 16, fill: "#227cff", face: "/images/funnel-faces/face-10.jpg" },
-  { x: 292, y: 76, r: 12, fill: "#d5d9e6", glyph: "#3d4658", face: "/images/funnel-faces/face-11.jpg" },
-  { x: 348, y: 88, r: 13, fill: "#8e97ab", face: "/images/funnel-faces/face-12.jpg" },
+  { x: 72, y: 32, r: 15, fill: "#227cff", photoFill: "#235daf", face: "/images/funnel-faces/face-1.jpg" },
+  { x: 124, y: 18, r: 12, fill: "#c9ceda", glyph: "#3d4658", photoFill: "#d9dcef", face: "/images/funnel-faces/face-2.jpg" },
+  { x: 176, y: 30, r: 14, fill: "#45d996", photoFill: "#69be97", face: "/images/funnel-faces/face-3.jpg" },
+  { x: 228, y: 16, r: 11, fill: "#8e97ab", photoFill: "#daddf0", face: "/images/funnel-faces/face-4.jpg" },
+  { x: 278, y: 28, r: 13, fill: "#ffffff", glyph: "#227cff", photoFill: "#fcf9f6", face: "/images/funnel-faces/face-5.jpg" },
+  { x: 332, y: 40, r: 11, fill: "#5d667a", photoFill: "#245eb0", face: "/images/funnel-faces/face-6.jpg" },
+  { x: 52, y: 70, r: 12, fill: "#ffffff", glyph: "#5d667a", photoFill: "#fdfaf5", face: "/images/funnel-faces/face-7.jpg" },
+  { x: 108, y: 80, r: 17, fill: "#45d996", photoFill: "#6bbf96", face: "/images/funnel-faces/face-8.jpg" },
+  { x: 168, y: 72, r: 13, fill: "#ffffff", glyph: "#227cff", photoFill: "#fefaf5", face: "/images/funnel-faces/face-9.jpg" },
+  { x: 226, y: 84, r: 16, fill: "#227cff", photoFill: "#235db1", face: "/images/funnel-faces/face-10.jpg" },
+  { x: 292, y: 76, r: 12, fill: "#d5d9e6", glyph: "#3d4658", photoFill: "#d9dcef", face: "/images/funnel-faces/face-11.jpg" },
+  { x: 348, y: 88, r: 13, fill: "#8e97ab", photoFill: "#6bbd98", face: "/images/funnel-faces/face-12.jpg" },
 ];
 
 function buildLayout(count) {
@@ -89,8 +89,12 @@ function bodyPath(band) {
   return `M ${lt} ${band.y} A ${band.top / 2} ${band.ryTop} 0 0 0 ${rt} ${band.y} L ${rb} ${y2} A ${band.bot / 2} ${band.ryBot} 0 0 1 ${lb} ${y2} Z`;
 }
 
-function labelLines(label) {
-  if (!label || label.length <= 16) return label ? [label] : [];
+const LABEL_SIZE = 15;
+const LABEL_CHAR_WIDTH = 0.58;
+
+function labelLines(label, maxWidth) {
+  if (!label) return [];
+  if (label.length * LABEL_SIZE * LABEL_CHAR_WIDTH <= maxWidth) return [label];
   const words = label.split(" ");
   if (words.length < 2) return [label];
   const mid = Math.ceil(words.length / 2);
@@ -129,22 +133,18 @@ function Defs({ uid }) {
       <filter id={`${uid}-soft`} x="-50%" y="-50%" width="200%" height="200%">
         <feGaussianBlur stdDeviation="10" />
       </filter>
-      <filter id={`${uid}-rimglow`} x="-20%" y="-200%" width="140%" height="500%">
-        <feGaussianBlur stdDeviation="5" />
-      </filter>
     </defs>
   );
 }
 
-function PersonGlyph({ x, y, r, fill, glyph = "#fff", face, clipId }) {
+function PersonGlyph({ x, y, r, fill, glyph = "#fff", face, photoFill, clipId }) {
   if (SHOW_FACES && face && clipId) {
-    const ring = Math.max(2, r * 0.13);
     return (
       <g>
         <clipPath id={clipId}>
-          <circle cx={x} cy={y} r={r - ring} />
+          <circle cx={x} cy={y} r={r} />
         </clipPath>
-        <circle cx={x} cy={y} r={r} fill={fill} />
+        <circle cx={x} cy={y} r={r} fill={photoFill || fill} />
         <image
           href={face}
           x={x - r}
@@ -232,8 +232,9 @@ function People({ progress, reduce, count, openY, uid }) {
 }
 
 function Band({ band, label, uid }) {
-  const lines = labelLines(label);
   const labelY = band.y + (band.h + band.ryTop + band.ryBot) / 2;
+  const midWidth = band.top + (band.bot - band.top) * Math.min(1, Math.max(0, (labelY - band.y) / band.h));
+  const lines = labelLines(label, midWidth * 0.78);
   return (
     <>
       <ellipse cx={CX} cy={band.y} rx={band.top / 2} ry={band.ryTop} fill={`url(#${uid}-cap-${band.tone})`} />
@@ -259,7 +260,7 @@ function Band({ band, label, uid }) {
               textAnchor="middle"
               dominantBaseline="middle"
               fill={band.ink}
-              fontSize={lines.length > 1 ? 14 : 15}
+              fontSize={lines.length > 1 ? 14 : LABEL_SIZE}
               fontWeight="650"
               style={{ fontFamily: "inherit" }}
             >
@@ -288,21 +289,9 @@ function ScrollBand({ progress, count, band, label, uid }) {
   });
   const lift = useTransform(focus, (f) => -3 * f);
   const scaleX = useTransform(focus, (f) => 1 + 0.05 * f);
-  const rim = `M ${CX - band.top / 2} ${band.y} A ${band.top / 2} ${band.ryTop} 0 0 0 ${CX + band.top / 2} ${band.y}`;
-
   return (
     <motion.g style={{ opacity, y: lift, scaleX, transformBox: "fill-box", transformOrigin: "center" }}>
       <Band band={band} label={label} uid={uid} />
-      <motion.path d={rim} fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" style={{ opacity: focus }} />
-      <motion.path
-        d={rim}
-        fill="none"
-        stroke={band.rim}
-        strokeWidth="10"
-        strokeLinecap="round"
-        filter={`url(#${uid}-rimglow)`}
-        style={{ opacity: focus }}
-      />
     </motion.g>
   );
 }
@@ -312,7 +301,7 @@ function Winner({ tipY, y, uid }) {
     <g>
       <line x1={CX} y1={tipY + 6} x2={CX} y2={y - 34} stroke={`url(#${uid}-stream)`} strokeWidth="2" strokeDasharray="2 6" strokeLinecap="round" />
       <circle cx={CX} cy={y} r="52" fill={`url(#${uid}-winner)`} />
-      <PersonGlyph x={CX} y={y} r={26} fill="#227cff" face={WINNER_FACE} clipId={`${uid}-face-winner`} />
+      <PersonGlyph x={CX} y={y} r={26} fill="#227cff" photoFill="#235daf" face={WINNER_FACE} clipId={`${uid}-face-winner`} />
       <g transform={`translate(${CX + 18} ${y + 20})`}>
         <circle r="12" fill="#45d996" stroke="#040b1e" strokeWidth="3" />
         <path d="M-5 0.5 L-1.6 4.2 L5.4 -3.4" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -351,7 +340,7 @@ function ScrollWinner({ progress, count, tip, y, uid }) {
       <motion.circle cx={CX} cy={y} r="52" fill={`url(#${uid}-winner)`} style={{ opacity: glow }} />
       <g clipPath={`url(#${uid}-tip)`}>
         <motion.g style={{ y: personY, scale: personScale, transformBox: "fill-box", transformOrigin: "center" }}>
-          <PersonGlyph x={CX} y={y} r={26} fill="#227cff" face={WINNER_FACE} clipId={`${uid}-face-winner`} />
+          <PersonGlyph x={CX} y={y} r={26} fill="#227cff" photoFill="#235daf" face={WINNER_FACE} clipId={`${uid}-face-winner`} />
         </motion.g>
       </g>
       <g transform={`translate(${CX + 18} ${y + 20})`}>
