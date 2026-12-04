@@ -24,9 +24,9 @@ const VIEW_PAD = 28;
 const TILT = 0.09;
 
 const PALETTE = [
-  { base: "#227cff", light: "#6aa8ff", dark: "#0d47a8", capBack: "#1656c4", capFront: "#0a2f6e", rim: "#9cc4ff", ink: "#ffffff" },
   { base: "#45d996", light: "#8ef0c2", dark: "#1c8f5c", capBack: "#23a36b", capFront: "#10583a", rim: "#b8f7d9", ink: "#062014" },
   { base: "#e9edf6", light: "#ffffff", dark: "#a9b2c7", capBack: "#c3c9d8", capFront: "#6f7890", rim: "#ffffff", ink: "#141b2b" },
+  { base: "#227cff", light: "#6aa8ff", dark: "#0d47a8", capBack: "#1656c4", capFront: "#0a2f6e", rim: "#9cc4ff", ink: "#ffffff" },
   { base: "#bcc3ee", light: "#dadff9", dark: "#7f88c4", capBack: "#9ea6dc", capFront: "#4f5893", rim: "#e6e9fc", ink: "#141b2b" },
 ];
 
@@ -40,13 +40,23 @@ const PEOPLE = [
   { x: 176, y: 30, r: 14, fill: "#45d996", photoFill: "#69be97", face: "/images/funnel-faces/face-3.jpg" },
   { x: 228, y: 16, r: 11, fill: "#8e97ab", photoFill: "#daddf0", face: "/images/funnel-faces/face-4.jpg" },
   { x: 278, y: 28, r: 13, fill: "#ffffff", glyph: "#227cff", photoFill: "#fcf9f6", face: "/images/funnel-faces/face-5.jpg" },
-  { x: 332, y: 40, r: 11, fill: "#5d667a", photoFill: "#245eb0", face: "/images/funnel-faces/face-6.jpg" },
+  { x: 332, y: 40, r: 11, fill: "#5d667a", photoFill: "#235db1", face: "/images/funnel-faces/face-6.jpg" },
   { x: 52, y: 70, r: 12, fill: "#ffffff", glyph: "#5d667a", photoFill: "#fdfaf5", face: "/images/funnel-faces/face-7.jpg" },
   { x: 108, y: 80, r: 17, fill: "#45d996", photoFill: "#6bbf96", face: "/images/funnel-faces/face-8.jpg" },
   { x: 168, y: 72, r: 13, fill: "#ffffff", glyph: "#227cff", photoFill: "#fefaf5", face: "/images/funnel-faces/face-9.jpg" },
   { x: 226, y: 84, r: 16, fill: "#227cff", photoFill: "#235db1", face: "/images/funnel-faces/face-10.jpg" },
   { x: 292, y: 76, r: 12, fill: "#d5d9e6", glyph: "#3d4658", photoFill: "#d9dcef", face: "/images/funnel-faces/face-11.jpg" },
-  { x: 348, y: 88, r: 13, fill: "#8e97ab", photoFill: "#6bbd98", face: "/images/funnel-faces/face-12.jpg" },
+  {
+    x: 348,
+    y: 88,
+    r: 13,
+    fill: "#8e97ab",
+    photoFill: "#6bbd98",
+    face: "/images/funnel-faces/candidate-bald.jpg",
+    faceZoom: 1.25,
+    faceNudgeX: 0.02,
+    faceNudgeY: -0.05,
+  },
 ];
 
 function buildLayout(count) {
@@ -137,8 +147,11 @@ function Defs({ uid }) {
   );
 }
 
-function PersonGlyph({ x, y, r, fill, glyph = "#fff", face, photoFill, clipId }) {
+function PersonGlyph({ x, y, r, fill, glyph = "#fff", face, photoFill, clipId, faceZoom = 1, faceNudgeX = 0, faceNudgeY = 0 }) {
   if (SHOW_FACES && face && clipId) {
+    const size = r * 2 * faceZoom;
+    const ix = x - size / 2 + faceNudgeX * r * 2;
+    const iy = y - size / 2 + faceNudgeY * r * 2;
     return (
       <g>
         <clipPath id={clipId}>
@@ -147,10 +160,10 @@ function PersonGlyph({ x, y, r, fill, glyph = "#fff", face, photoFill, clipId })
         <circle cx={x} cy={y} r={r} fill={photoFill || fill} />
         <image
           href={face}
-          x={x - r}
-          y={y - r}
-          width={r * 2}
-          height={r * 2}
+          x={ix}
+          y={iy}
+          width={size}
+          height={size}
           preserveAspectRatio="xMidYMid slice"
           clipPath={`url(#${clipId})`}
         />
