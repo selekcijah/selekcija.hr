@@ -163,7 +163,8 @@ export default async function BlogPostPage({ params }) {
   );
 }
 
-export const dynamicParams = false;
+// Allow posts published after the last deploy.
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   const client = createClient();

@@ -63,7 +63,9 @@ export default async function Page({ params }) {
   );
 }
 
-export const dynamicParams = false;
+// Allow pages published after the last deploy (Prismic webhook alone
+// cannot register new UIDs when this is false).
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   const client = createClient();
